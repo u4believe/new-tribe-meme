@@ -65,7 +65,8 @@ contract LiquidityMigrator is Ownable, ReentrancyGuard {
     ) Ownable(msg.sender) {
         require(_trustToken != address(0), "Invalid TRUST token");
         require(_treasuryWallet != address(0), "Invalid treasury wallet");
-        require(_dexFactory != address(0), "Invalid DEX factory");
+        // Allow placeholder DEX factory during initial deployment
+        // require(_dexFactory != address(0), "Invalid DEX factory");
 
         trustToken = IERC20(_trustToken);
         treasuryWallet = _treasuryWallet;

@@ -2,7 +2,7 @@
 pragma solidity ^0.8.19;
 
 import {Script, console2} from "forge-std/Script.sol";
-import {MemeLaunchpadFactory} from "../src/MemeLaunchpadFactory.sol";
+import {MemeLaunchpadFactory} from "../src/MemeLaunchpadFactoryDeploy.sol";
 import {MemeToken} from "../src/MemeToken.sol";
 import {LiquidityMigrator} from "../src/LiquidityMigrator.sol";
 
@@ -14,7 +14,7 @@ contract Deploy is Script {
     // Intuition Testnet Configuration
     address constant TRUST_TOKEN = 0x4200000000000000000000000000000000000006; // TTRUST token address
     address constant TREASURY_WALLET = 0xD4F79436a2a69C70127570749dc39Ae5D5C0c646;
-    address constant DEX_FACTORY = 0x0000000000000000000000000000000000000000; // Placeholder DEX factory
+    address constant DEX_FACTORY = 0x1111111111111111111111111111111111111111; // Temporary DEX factory placeholder
 
     // Deployed contract addresses
     MemeLaunchpadFactory public launchpad;
@@ -23,7 +23,7 @@ contract Deploy is Script {
     function setUp() public {}
 
     /**
-     * @dev Deploy all contracts
+     * @dev Deploy all contracts to Intuition Testnet
      */
     function run() public {
         // Get private key for deployment
@@ -68,6 +68,62 @@ contract Deploy is Script {
         console2.log("2. Update DEX_FACTORY address when available");
         console2.log("3. Test token creation and bonding curve");
         console2.log("4. Deploy initial meme tokens");
+    }
+
+    /**
+     * @dev Deploy using Intuition Testnet profile
+     */
+    function deploy() public {
+        // Use the intuition_testnet profile
+        vm.createSelectFork("intuition_testnet");
+
+        // Get private key for deployment
+        uint256 deployerPrivateKey = vm.envUint("PRIVATE_KEY");
+
+        console2.log("Starting deployment using Intuition Testnet profile...");
+        console2.log("Chain ID:", block.chainid);
+        console2.log("Deployer:", vm.addr(deployerPrivateKey));
+
+        vm.startBroadcast(deployerPrivateKey);
+
+        // Deploy LiquidityMigrator first
+        liquidityMigrator = new LiquidityMigrator(
+            TRUST_TOKEN,
+            TREASURY_WALLET,
+            DEX_FACTORY
+        );
+
+        console2.log("LiquidityMigrator deployed at:", address(liquidityMigrator));
+
+        // Deploy MemeLaunchpadFactory
+        launchpad = new MemeLaunchpadFactory(
+            TRUST_TOKEN,
+            TREASURY_WALLET,
+            address(liquidityMigrator)
+        );
+
+        console2.log("MemeLaunchpadFactory deployed at:", address(launchpad));
+
+        vm.stopBroadcast();
+
+        console2.log("\n=== Deployment Summary ===");
+        console2.log("Network: Intuition Testnet");
+        console2.log("Chain ID: 13579");
+        console2.log("TRUST Token:", TRUST_TOKEN);
+        console2.log("Treasury Wallet:", TREASURY_WALLET);
+        console2.log("Liquidity Migrator:", address(liquidityMigrator));
+        console2.log("Launchpad Factory:", address(launchpad));
+
+        console2.log("\n=== Verification Commands ===");
+        console2.log("Verify LiquidityMigrator:");
+        console2.log("forge verify-contract", address(liquidityMigrator), "src/LiquidityMigrator.sol:LiquidityMigrator --chain intuition_testnet");
+        console2.log("Verify MemeLaunchpadFactory:");
+        console2.log("forge verify-contract", address(launchpad), "src/MemeLaunchpadFactory.sol:MemeLaunchpadFactory --chain intuition_testnet");
+
+        console2.log("\n=== Next Steps ===");
+        console2.log("1. Test token creation and bonding curve");
+        console2.log("2. Deploy initial meme tokens");
+        console2.log("3. Update DEX_FACTORY address when DEX is available");
     }
 
     /**
